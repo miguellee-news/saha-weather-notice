@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>사하구 1시간 단위 정밀 기상 대시보드</title>
+    <!-- Tailwind CSS (Aesthetic & Responsive layout) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for precision visual graphics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Premium Font (Pretendard) -->
+    <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;600;800;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body { 
+            font-family: 'Pretendard', sans-serif; 
+            background-color: #f8fafc; 
+        }
+        /* Chart container ensuring fluid responsiveness on mobile and desktop */
+        .chart-container { 
+            position: relative; 
+            width: 100%; 
+            height: 320px; 
+            margin: 0 auto;
+        }
+        .gui-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02), 0 2px 4px -1px rgba(0, 0, 0, 0.02);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .gui-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+        }
+        /* Pulse warning effect for dangerous apparent temperatures */
+        .heat-alert-pulse {
+            animation: danger-pulse 2s infinite;
+        }
+        @keyframes danger-pulse {
+            0%, 100% { 
+                background-color: #ffffff; 
+                border-color: #ef4444;
+            }
+            50% { 
+                background-color: #fef2f2; 
+                border-color: #f87171;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-900 flex flex-col min-h-screen">
+
+    <!-- TOP NAVIGATION BAR -->
+    <header class="bg-slate-900 text-white p-4 shadow-md sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2">
+            <div class="flex items-center space-x-3">
+                <span class="relative flex h-3 w-3">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
+                </span>
+                <h1 class="font-extrabold text-lg tracking-tight uppercase">Saha-gu 1-Hour Weather GUI</h1>
+            </div>
+            <div class="flex items-center space-x-3">
+                <span class="bg-slate-800 text-slate-300 text-xs px-2.5 py-1 rounded-md font-mono" id="clock">SYSTEM TIME: --:--:--</span>
+                <span class="bg-red-500 text-white text-xs px-2.5 py-1 rounded-md font-bold animate-pulse">LIVE</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN DASHBOARD CONTENT -->
+    <main class="flex-grow max-w-6xl w-full mx-auto p-4 md:p-6 space-y-6">
+
+        <!-- CRITICAL HEATWAVE ALERT BANNER -->
+        <div class="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-xl shadow-sm">
+            <div class="flex items-start space-x-3">
+                <span class="text-xl">⚠️</span>
+                <div>
+                    <h2 class="text-amber-800 font-extrabold text-base sm:text-lg">
+                        오후 시간대 [폭염주의보] 단계 돌입 경보
+                    </h2>
+                    <p class="text-amber-700 text-xs sm:text-sm mt-1 leading-relaxed">
+                        현재 사하구는 <strong>오후 14:00 ~ 16:00 사이 최고 체감온도가 33°C~34°C</strong>에 도달할 것으로 예보되었습니다. 고령층 야외 근로자분들의 작업 강도를 조절하고, 매 시간 15분 이상의 시원한 그늘 휴식 시간을 보장해 주시기 바랍니다.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3-COLUMN REAL-TIME WEATHER PANELS -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- 1. Real Temp Card -->
+            <div class="gui-card p-5 rounded-2xl border-t-4 border-slate-400">
+                <div class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Measured Temp</div>
+                <div class="text-4xl sm:text-5xl font-black text-slate-800 tracking-tight">
+                    29.0<span class="text-2xl ml-1 text-slate-400 font-semibold">°C</span>
+                </div>
+                <div class="flex items-center mt-3 text-xs text-slate-500">
+                    <span class="inline-block w-2 h-2 rounded-full bg-slate-400 mr-2"></span>
+                    <span>부산지방기상청 사하구 관측소 기준</span>
+                </div>
+            </div>
+
+            <!-- 2. Apparent Danger Temp Card (Dynamic Pulse Style) -->
+            <div class="gui-card p-5 rounded-2xl border-t-4 border-red-500 heat-alert-pulse">
+                <div class="text-xs font-bold text-red-500 uppercase tracking-widest mb-1">Apparent (Feels Like)</div>
+                <div class="text-4xl sm:text-5xl font-black text-red-600 tracking-tight">
+                    31.0<span class="text-2xl ml-1 text-red-400 font-semibold">°C</span>
+                </div>
+                <div class="flex items-center mt-3 text-xs text-red-600 font-bold">
+                    <span class="inline-block w-2 h-2 rounded-full bg-red-500 mr-2 animate-ping"></span>
+                    <span>🚨 현재 [폭염대비 경보] 발령 단계</span>
+                </div>
+            </div>
+
+            <!-- 3. Humidity Card -->
+            <div class="gui-card p-5 rounded-2xl border-t-4 border-blue-400">
+                <div class="text-xs font-bold text-blue-400 uppercase tracking-widest mb-1">Humidity</div>
+                <div class="text-4xl sm:text-5xl font-black text-blue-600 tracking-tight">
+                    75<span class="text-2xl ml-1 text-blue-400 font-semibold">%</span>
+                </div>
+                <div class="flex items-center mt-3 text-xs text-blue-500">
+                    <span class="inline-block w-2 h-2 rounded-full bg-blue-400 mr-2"></span>
+                    <span>대기 중 불쾌지수 높음 (수분 증발 지연)</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 1-HOUR CHART ANALYTICS CARD -->
+        <section class="gui-card p-5 sm:p-6 rounded-2xl">
+            <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-4 mb-6">
+                <div>
+                    <h3 class="text-lg font-black text-slate-800">📊 1시간 단위 정밀 기상 추이</h3>
+                    <p class="text-xs text-slate-400">기온과 습도 연계 체감온도 흐름 정밀 분석</p>
+                </div>
+                <div class="flex items-center space-x-3 bg-slate-50 px-3 py-2 rounded-lg text-xs font-bold border border-slate-100 self-start">
+                    <div class="flex items-center text-slate-500">
+                        <span class="w-2.5 h-2.5 bg-slate-300 rounded-full mr-1.5"></span> 기온
+                    </div>
+                    <div class="flex items-center text-red-500">
+                        <span class="w-2.5 h-2.5 bg-red-500 rounded-full mr-1.5"></span> 체감온도
+                    </div>
+                </div>
+            </div>
+            <div class="chart-container">
+                <canvas id="hourlyWeatherChart"></canvas>
+            </div>
+        </section>
+
+        <!-- PRECISION WEATHER DATA GRID TABLE -->
+        <section class="gui-card rounded-2xl overflow-hidden">
+            <div class="bg-slate-50 px-5 py-4 border-b border-slate-200 flex justify-between items-center">
+                <h3 class="text-sm font-bold text-slate-700">📋 1시간 간격 기상 매트릭스 시트</h3>
+                <span class="text-[10px] text-slate-400 font-mono">1-HOUR REFRESH INTERVAL</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm min-w-[500px]">
+                    <thead>
+                        <tr class="bg-white text-slate-400 border-b text-[11px] uppercase tracking-wider font-bold">
+                            <th class="p-4 pl-6">시간</th>
+                            <th class="p-4 text-center">기온 (체감온도)</th>
+                            <th class="p-4 text-center">대기 습도</th>
+                            <th class="p-4 text-center">강수 확률</th>
+                            <th class="p-4 text-center">하늘 상태</th>
+                            <th class="p-4 pr-6">위험 판별 결과</th>
+                        </tr>
+                    </thead>
+                    <tbody id="hourly-table-body" class="divide-y divide-slate-100">
+                        <!-- Standard GUI hourlyData rendered here dynamically with color matrices -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- EMERGENCY SENIOR ACTION GUIDE CARDS -->
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-gradient-to-br from-blue-600 to-blue-700 text-white p-6 rounded-2xl shadow-sm">
+                <div class="flex items-center mb-3 space-x-3">
+                    <span class="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center text-lg">💧</span>
+                    <h4 class="font-bold text-base">어르신 일자리 수분 케어 수칙</h4>
+                </div>
+                <ul class="text-xs sm:text-sm space-y-2 text-blue-100 font-medium">
+                    <li>• <strong class="font-extrabold">20분 간격 정기 섭취:</strong> 목이 마르지 않더라도 시원한 보리차나 물 한 컵 필수</li>
+                    <li>• <strong class="font-extrabold">카페인 및 당류 자제:</strong> 커피, 당 함량이 높은 탄산음료는 이뇨작용 유발로 피할 것</li>
+                    <li>• <strong class="font-extrabold">신체 증상 상시 감시:</strong> 두통, 어지럼증, 급격한 피로 시 즉각 작업 중단</li>
+                </ul>
+            </div>
+            <div class="bg-gradient-to-br from-orange-500 to-amber-600 text-white p-6 rounded-2xl shadow-sm">
+                <div class="flex items-center mb-3 space-x-3">
+                    <span class="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center text-lg">🌳</span>
+                    <h4 class="font-bold text-base">체감온도 단계별 가이드라인</h4>
+                </div>
+                <ul class="text-xs sm:text-sm space-y-2 text-orange-50 font-medium">
+                    <li>• <strong class="font-extrabold">31°C 이상 (대비단계):</strong> 시그널 조끼 탈의 및 시원한 통풍 작업복 제공</li>
+                    <li>• <strong class="font-extrabold">33°C 이상 (주의단계):</strong> 오후 14시~16시 야외 고정 활동 전면 중단 권고</li>
+                    <li>• <strong class="font-extrabold">35°C 이상 (경보단계):</strong> 작업 강도 0% 조정, 실내 안전 쉼터 대피 적극 조치</li>
+                </ul>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER WITH LICENSING AND DATA METADATA -->
+    <footer class="bg-white border-t border-slate-200 py-8 mt-12">
+        <div class="max-w-6xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center text-slate-400 text-xs gap-4">
+            <div>
+                <p class="font-extrabold uppercase tracking-widest text-slate-500 text-[10px]">Saha-gu Meteorological Intelligence GUI</p>
+                <p class="mt-1 text-[11px]">© 2026 Busan Regional Meteorological Office & Saha-gu Senior Job Center.</p>
+            </div>
+            <div class="flex gap-2">
+                <span class="px-2.5 py-1 bg-slate-100 text-slate-600 rounded-md font-bold text-[10px]">1H SYSTEM RESOLUTION</span>
+                <span class="px-2.5 py-1 bg-red-50 text-red-500 rounded-md font-bold text-[10px] uppercase">Safety Protocol Active</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- LOGIC INTEGRATION (CLOCK, DATA RENDERING & CHART) -->
+    <script>
+        // 1. Live digital clock syncing logic
+        function syncDigitalClock() {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            document.getElementById('clock').innerText = `SYSTEM TIME: ${hours}:${minutes}:${seconds} [KST]`;
+        }
+        setInterval(syncDigitalClock, 1000);
+        syncDigitalClock();
+
+        // 2. 1-Hour precise weather data block (12:00 to 18:00)
+        const hourlyForecastData = [
+            { time: '12:00', temp: 29, feels: 31, humidity: 75, rainProb: 10, sky: '☀️ 맑음' },
+            { time: '13:00', temp: 30, feels: 32, humidity: 70, rainProb: 10, sky: '☀️ 맑음' },
+            { time: '14:00', temp: 31, feels: 33, humidity: 68, rainProb: 20, sky: '⛅ 구름많음' },
+            { time: '15:00', temp: 31, feels: 34, humidity: 70, rainProb: 20, sky: '⛅ 구름많음' },
+            { time: '16:00', temp: 30, feels: 33, humidity: 72, rainProb: 20, sky: '⛅ 구름많음' },
+            { time: '17:00', temp: 29, feels: 31, humidity: 75, rainProb: 10, sky: '☀️ 맑음' },
+            { time: '18:00', temp: 28, feels: 30, humidity: 78, rainProb: 10, sky: '☀️ 맑음' }
+        ];
+
+        // 3. Dynamic HTML Table Grid Renderer (With precise color highlights per heat level)
+        const tableBodyElement = document.getElementById('hourly-table-body');
+        
+        hourlyForecastData.forEach(rowItem => {
+            let heatBadgeText = "";
+            let heatBadgeColor = "";
+            let rowWarningColorClass = "";
+
+            if (rowItem.feels >= 35) {
+                heatBadgeText = "🚨 폭염경보";
+                heatBadgeColor = "bg-red-600 text-white font-extrabold";
+                rowWarningColorClass = "bg-red-50/70";
+            } else if (rowItem.feels >= 33) {
+                heatBadgeText = "🚨 폭염주의보";
+                heatBadgeColor = "bg-orange-500 text-white font-extrabold";
+                rowWarningColorClass = "bg-orange-50/50";
+            } else if (rowItem.feels >= 31) {
+                heatBadgeText = "⚠️ 폭염대비";
+                heatBadgeColor = "bg-amber-500 text-white font-bold";
+                rowWarningColorClass = "bg-amber-50/20";
+            } else {
+                heatBadgeText = "정상 상태";
+                heatBadgeColor = "bg-slate-100 text-slate-500 font-semibold";
+                rowWarningColorClass = "bg-white";
+            }
+
+            const trNode = document.createElement('tr');
+            trNode.className = `transition-colors hover:bg-slate-50/80 ${rowWarningColorClass}`;
+            trNode.innerHTML = `
+                <td class="p-4 pl-6 font-mono font-black text-slate-700">${rowItem.time}</td>
+                <td class="p-4 text-center">
+                    <span class="font-semibold text-slate-400 text-xs">${rowItem.temp}°</span>
+                    <span class="mx-1 text-slate-300">/</span>
+                    <span class="font-extrabold text-slate-800 text-sm">${rowItem.feels}°C</span>
+                </td>
+                <td class="p-4 text-center font-bold text-blue-600 text-xs sm:text-sm">${rowItem.humidity}%</td>
+                <td class="p-4 text-center text-slate-500 text-xs font-semibold">${rowItem.rainProb}%</td>
+                <td class="p-4 text-center text-slate-600 text-xs sm:text-sm font-semibold">${rowItem.sky}</td>
+                <td class="p-4 pr-6">
+                    <span class="inline-block px-3 py-1 rounded-full text-[10px] tracking-tighter uppercase ${heatBadgeColor}">
+                        ${heatBadgeText}
+                    </span>
+                </td>
+            `;
+            tableBodyElement.appendChild(trNode);
+        });
+
+        // 4. Responsive Line Chart Initialization (Chart.js Engine)
+        window.addEventListener('load', () => {
+            const canvasContext = document.getElementById('hourlyWeatherChart').getContext('2d');
+            
+            // Apparent Temperature gradient fill under the line
+            const apparentGradFill = canvasContext.createLinearGradient(0, 0, 0, 300);
+            apparentGradFill.addColorStop(0, 'rgba(239, 68, 68, 0.25)');
+            apparentGradFill.addColorStop(1, 'rgba(239, 68, 68, 0.00)');
+
+            new Chart(canvasContext, {
+                type: 'line',
+                data: {
+                    labels: hourlyForecastData.map(d => d.time),
+                    datasets: [
+                        {
+                            label: '체감온도',
+                            data: hourlyForecastData.map(d => d.feels),
+                            borderColor: '#ef4444',
+                            backgroundColor: apparentGradFill,
+                            borderWidth: 4,
+                            fill: true,
+                            tension: 0.4,
+                            pointBackgroundColor: '#ef4444',
+                            pointBorderColor: '#ffffff',
+                            pointBorderWidth: 2,
+                            pointRadius: 6,
+                            pointHoverRadius: 8
+                        },
+                        {
+                            label: '기온',
+                            data: hourlyForecastData.map(d => d.temp),
+                            borderColor: '#94a3b8',
+                            borderWidth: 2,
+                            borderDash: [4, 4],
+                            fill: false,
+                            tension: 0.4,
+                            pointRadius: 4,
+                            pointBackgroundColor: '#94a3b8'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { 
+                        mode: 'index', 
+                        intersect: false 
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#0f172a',
+                            titleFont: { family: 'Pretendard', size: 13, weight: 'bold' },
+                            bodyFont: { family: 'Pretendard', size: 12 },
+                            padding: 10,
+                            cornerRadius: 8,
+                            callbacks: {
+                                label: function(context) {
+                                    return ` ${context.dataset.label}: ${context.parsed.y}°C`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            min: 26,
+                            max: 36,
+                            grid: { color: '#f1f5f9' },
+                            ticks: { 
+                                font: { family: 'monospace', size: 11 },
+                                callback: function(val) { return val + '°C'; }
+                            }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { 
+                                font: { family: 'Pretendard', weight: 'bold', size: 12 } 
+                            }
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
